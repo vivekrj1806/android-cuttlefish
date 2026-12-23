@@ -81,7 +81,8 @@ Result<std::vector<MonitorCommand>> VhostUserMediaDevicesCommands(
       cmd->AddParameter("--input_height=",
                         std::to_string(config.v4l2_stream_proxy->input_height));
       cmd->AddParameter("--input_fps=", config.v4l2_stream_proxy->input_fps);
-    } else if (config.type == CuttlefishConfig::MediaType::kV4l2Proxy) {
+    } else if (config.type == CuttlefishConfig::MediaType::kV4l2Proxy ||
+               config.type == CuttlefishConfig::MediaType::kFfmpegDecoder) {
       continue;
     } else {
       CF_EXPECT(false, "unknown media type");

@@ -121,12 +121,14 @@ class CuttlefishConfig {
     static TouchpadConfig Deserialize(const Json::Value& config_json);
   };
 
+  // Append only: serialized as integer in cuttlefish_config.json.
   enum class MediaType {
     kUnknown = 0,
     kV4l2EmulatedCameraMPlane,
     kV4l2Proxy,
     kV4l2StreamProxy,
     kV4l2EmulatedCameraMPlaneExternal,
+    kFfmpegDecoder,
   };
 
   struct MediaConfig {

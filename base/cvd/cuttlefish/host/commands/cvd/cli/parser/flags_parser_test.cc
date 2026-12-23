@@ -246,6 +246,36 @@ TEST(FlagsParserTest, ParseMediaV4l2ProxyDefaultDevicePath) {
       << "media flag is missing or wrongly formatted";
 }
 
+TEST(FlagsParserTest, ParseMediaFfmpegDecoder) {
+  const char* test_string = R""""(
+{
+    "instances" :
+    [
+        {
+          "media": {
+            "devices": [
+              {
+                "ffmpeg_decoder": {}
+              }
+            ]
+          }
+        }
+    ]
+}
+  )"""";
+
+  Json::Value json_configs;
+  std::string json_text(test_string);
+  EXPECT_TRUE(ParseJsonString(json_text, json_configs))
+      << "Invalid Json string";
+
+  auto serialized_data = LaunchCvdParserTester(json_configs);
+
+  ASSERT_THAT(serialized_data, IsOk());
+  EXPECT_TRUE(FindConfig(*serialized_data, "--media=ffmpeg_decoder"))
+      << "media flag is missing or wrongly formatted";
+}
+
 TEST(FlagsParserTest, ParseMediaTwoInstancesBothWithDevices) {
   const char* test_string = R""""(
 {

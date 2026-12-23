@@ -42,6 +42,7 @@ constexpr char kMediaTypeV4l2EmulatedCameraMPlaneExternal[] =
     "v4l2_emulated_camera_mplane_external";
 constexpr char kMediaTypeV4l2Proxy[] = "v4l2_proxy";
 constexpr char kMediaTypeV4l2Stream[] = "v4l2_stream_proxy";
+constexpr char kMediaTypeFfmpegDecoder[] = "ffmpeg_decoder";
 
 Flag MediaFlag() {
   return Flag::StringFlag("media").Help(
@@ -54,7 +55,10 @@ Flag MediaFlag() {
       "device (multi-plane) for the reference external camera HAL\n"
       "    'v4l2_proxy': proxy a host V4L2 device into the guest\n"
       "    'v4l2_stream_proxy': stream video from a host named pipe into the "
-      "guest\n\n"
+      "guest\n"
+      "    'ffmpeg_decoder': crosvm virtio-media FFmpeg video decoder "
+      "device (requires crosvm built with virtio-media-ffmpeg and bundled "
+      "FFmpeg libraries)\n\n"
       "v4l2_proxy properties:\n"
       "    'device_path': optional, path to host V4L2 device (defaults to "
       "/dev/video0)\n\n"
@@ -70,7 +74,8 @@ Flag MediaFlag() {
       "  --media=v4l2_emulated_camera_mplane:lens_facing=BACK\n"
       "  --media=v4l2_proxy:device_path=/dev/video0\n"
       "  --media=v4l2_stream_proxy:input_path=/tmp/fifo:"
-      "input_width=640:input_height=480:input_fps=30\n");
+      "input_width=640:input_height=480:input_fps=30\n"
+      "  --media=ffmpeg_decoder\n");
 }
 
 }  // namespace
@@ -94,6 +99,8 @@ Result<std::optional<CuttlefishConfig::MediaConfig>> ParseMediaConfig(
     type = CuttlefishConfig::MediaType::kV4l2Proxy;
   } else if (type_str == kMediaTypeV4l2Stream) {
     type = CuttlefishConfig::MediaType::kV4l2StreamProxy;
+  } else if (type_str == kMediaTypeFfmpegDecoder) {
+    type = CuttlefishConfig::MediaType::kFfmpegDecoder;
   } else {
     return CF_ERRF("Unknown media type value: \"{}\"", type_str);
   }
@@ -107,6 +114,10 @@ Result<std::optional<CuttlefishConfig::MediaConfig>> ParseMediaConfig(
     const std::string& prop_key = keyvalue[0];
     const std::string& prop_val = keyvalue[1];
     props[prop_key] = prop_val;
+  }
+
+  if (type == CuttlefishConfig::MediaType::kFfmpegDecoder) {
+    CF_EXPECT(props.empty(), "'ffmpeg_decoder' does not accept any properties");
   }
 
   std::string lens_facing = "";
@@ -195,6 +206,7 @@ ParseMediaConfigsFromArgs(std::vector<std::string>& args, int num_instances) {
 
   std::vector<std::vector<CuttlefishConfig::MediaConfig>> configs(
       num_instances);
+  std::vector<bool> has_ffmpeg_decoder(num_instances, false);
   for (const std::string& flag_val : repeated_media_flag_values) {
     const std::vector<absl::string_view> per_instance =
         absl::StrSplit(flag_val, ',');
@@ -209,6 +221,12 @@ ParseMediaConfigsFromArgs(std::vector<std::string>& args, int num_instances) {
         const std::optional<CuttlefishConfig::MediaConfig> config =
             CF_EXPECT(ParseMediaConfig(media_str));
         if (config.has_value()) {
+          if (config->type == CuttlefishConfig::MediaType::kFfmpegDecoder) {
+            CF_EXPECT(!has_ffmpeg_decoder[i],
+                      "At most one 'ffmpeg_decoder' media device is supported "
+                      "per instance");
+            has_ffmpeg_decoder[i] = true;
+          }
           configs[i].push_back(*config);
         }
       }

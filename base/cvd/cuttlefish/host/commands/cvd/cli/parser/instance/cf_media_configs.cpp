@@ -54,6 +54,8 @@ std::string MediaDeviceToFlagValue(const MediaDevice& device) {
         "input_fps={}",
         v4l2_stream_proxy.input_path(), v4l2_stream_proxy.input_width(),
         v4l2_stream_proxy.input_height(), v4l2_stream_proxy.input_fps());
+  } else if (device.has_ffmpeg_decoder()) {
+    res = "ffmpeg_decoder";
   }
   if (device.has_lens_facing()) {
     res += ":lens_facing=" + device.lens_facing();

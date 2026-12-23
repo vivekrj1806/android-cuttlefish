@@ -1102,6 +1102,8 @@ Result<std::vector<MonitorCommand>> CrosvmManager::StartCommands(
                 "Missing v4l2_proxy device_path");
       crosvm_cmd.Cmd().AddParameter("--v4l2-proxy=",
                                     config.v4l2_proxy->device_path);
+    } else if (config.type == CuttlefishConfig::MediaType::kFfmpegDecoder) {
+      crosvm_cmd.Cmd().AddParameter("--ffmpeg-media-decoder");
     }
   }
 

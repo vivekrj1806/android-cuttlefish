@@ -190,9 +190,12 @@ message MediaDevice {
     V4l2EmulatedCameraMplane v4l2_emulated_camera_mplane = 2;
     V4l2Proxy v4l2_proxy = 3;
     V4l2StreamProxy v4l2_stream_proxy = 5;
+    FfmpegDecoder ffmpeg_decoder = 6;
   }
   optional string lens_facing = 4;
 }
+
+message FfmpegDecoder {}
 
 message V4l2EmulatedCameraMplane {}
 

@@ -231,5 +231,57 @@ TEST(MediaTest, ParseEmulatedCameraMPlaneExternal) {
   EXPECT_EQ(configs[0][0].lens_facing, "");
 }
 
+TEST(MediaTest, ParseFfmpegDecoder) {
+  std::vector<std::string> args = {"--media=ffmpeg_decoder"};
+  const Result<std::vector<std::vector<CuttlefishConfig::MediaConfig>>>
+      configs_res = ParseMediaConfigsFromArgs(args, /*num_instances=*/1);
+
+  ASSERT_THAT(configs_res, IsOk());
+
+  const std::vector<std::vector<CuttlefishConfig::MediaConfig>>& configs =
+      *configs_res;
+
+  ASSERT_EQ(configs.size(), 1);
+  ASSERT_EQ(configs[0].size(), 1);
+  EXPECT_EQ(configs[0][0].type, CuttlefishConfig::MediaType::kFfmpegDecoder);
+  EXPECT_EQ(configs[0][0].lens_facing, "");
+}
+
+TEST(MediaTest, RejectFfmpegDecoderWithProperties) {
+  std::vector<std::string> args = {"--media=ffmpeg_decoder:lens_facing=BACK"};
+  const Result<std::vector<std::vector<CuttlefishConfig::MediaConfig>>>
+      configs_res = ParseMediaConfigsFromArgs(args, /*num_instances=*/1);
+
+  EXPECT_THAT(configs_res, Not(IsOk()));
+}
+
+TEST(MediaTest, RejectDuplicateFfmpegDecoder) {
+  std::vector<std::string> args = {
+      "--media=ffmpeg_decoder",
+      "--media=ffmpeg_decoder",
+  };
+  const Result<std::vector<std::vector<CuttlefishConfig::MediaConfig>>>
+      configs_res = ParseMediaConfigsFromArgs(args, /*num_instances=*/1);
+
+  EXPECT_THAT(configs_res, Not(IsOk()));
+}
+
+TEST(MediaTest, ParseFfmpegDecoderMultipleInstances) {
+  std::vector<std::string> args = {"--media=ffmpeg_decoder,ffmpeg_decoder"};
+  const Result<std::vector<std::vector<CuttlefishConfig::MediaConfig>>>
+      configs_res = ParseMediaConfigsFromArgs(args, /*num_instances=*/2);
+
+  ASSERT_THAT(configs_res, IsOk());
+
+  const std::vector<std::vector<CuttlefishConfig::MediaConfig>>& configs =
+      *configs_res;
+
+  ASSERT_EQ(configs.size(), 2);
+  ASSERT_EQ(configs[0].size(), 1);
+  ASSERT_EQ(configs[1].size(), 1);
+  EXPECT_EQ(configs[0][0].type, CuttlefishConfig::MediaType::kFfmpegDecoder);
+  EXPECT_EQ(configs[1][0].type, CuttlefishConfig::MediaType::kFfmpegDecoder);
+}
+
 }  // namespace
 }  // namespace cuttlefish

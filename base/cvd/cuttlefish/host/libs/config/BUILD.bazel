@@ -523,6 +523,20 @@ cf_cc_library(
 )
 
 cf_cc_library(
+    name = "crosvm_ffmpeg_decoder",
+    srcs = ["crosvm_ffmpeg_decoder.cc"],
+    hdrs = ["crosvm_ffmpeg_decoder.h"],
+    deps = [
+        "//cuttlefish/files:file_exists",
+        "//cuttlefish/process:command",
+        "//cuttlefish/process:managed_stdio",
+        "//cuttlefish/process:subprocess_options",
+        "@abseil-cpp//absl/log",
+        "@abseil-cpp//absl/strings:string_view",
+    ],
+)
+
+cf_cc_library(
     name = "secure_env_weaver",
     srcs = ["secure_env_weaver.cc"],
     hdrs = ["secure_env_weaver.h"],
@@ -630,6 +644,21 @@ cf_cc_test(
         "//cuttlefish/posix:stat",
         "//cuttlefish/result:assert",
         "@abseil-cpp//absl/strings",
+        "@android_system_libbase//:file_logging",
+    ],
+)
+
+cf_cc_test(
+    name = "crosvm_ffmpeg_decoder_test",
+    srcs = ["crosvm_ffmpeg_decoder_test.cc"],
+    deps = [
+        "//cuttlefish/files:write_new_file",
+        "//cuttlefish/host/libs/config:crosvm_ffmpeg_decoder",
+        "//cuttlefish/result:assert",
+        "//cuttlefish/result:expect",
+        "//cuttlefish/result:result_type",
+        "@abseil-cpp//absl/strings",
+        "@abseil-cpp//absl/strings:string_view",
         "@android_system_libbase//:file_logging",
     ],
 )

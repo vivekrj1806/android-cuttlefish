@@ -107,6 +107,7 @@
 #include "cuttlefish/host/libs/config/config_constants.h"
 #include "cuttlefish/host/libs/config/config_fragment.h"
 #include "cuttlefish/host/libs/config/config_utils.h"
+#include "cuttlefish/host/libs/config/crosvm_ffmpeg_decoder.h"
 #include "cuttlefish/host/libs/config/cuttlefish_config.h"
 #include "cuttlefish/host/libs/config/defaults/defaults.h"
 #include "cuttlefish/host/libs/config/external_network_mode.h"
@@ -883,6 +884,7 @@ Result<CuttlefishConfig> InitializeCuttlefishConfiguration(
   // Instance specific configs
   bool is_first_instance = true;
   int instance_index = 0;
+  std::unordered_map<std::string, bool> crosvm_ffmpeg_decoder_support;
   auto num_to_webrtc_device_id_flag_map =
       CF_EXPECT(CreateNumToWebrtcDeviceIdMap(tmp_config_obj, instance_nums,
                                              FLAGS_webrtc_device_id));
@@ -1611,6 +1613,30 @@ Result<CuttlefishConfig> InitializeCuttlefishConfiguration(
     instance.set_enable_tap_devices(enable_tap_devices_vec[instance_index]);
 
     if (instance_index < all_media_configs.size()) {
+      const bool has_ffmpeg_decoder =
+          std::any_of(all_media_configs[instance_index].begin(),
+                      all_media_configs[instance_index].end(),
+                      [](const CuttlefishConfig::MediaConfig& media_config) {
+                        return media_config.type ==
+                               CuttlefishConfig::MediaType::kFfmpegDecoder;
+                      });
+      if (has_ffmpeg_decoder) {
+        CF_EXPECT_EQ(tmp_config_obj.vm_manager(), VmmMode::kCrosvm,
+                     "--media=ffmpeg_decoder is only supported with crosvm");
+        const std::string& crosvm_binary = crosvm_binary_vec[instance_index];
+        auto [it, inserted] =
+            crosvm_ffmpeg_decoder_support.emplace(crosvm_binary, false);
+        if (inserted) {
+          it->second = CrosvmSupportsFfmpegMediaDecoder(crosvm_binary);
+        }
+        if (!it->second) {
+          return CF_ERRF(
+              "The configured crosvm binary '{}' does not support "
+              "--ffmpeg-media-decoder; build crosvm with the "
+              "virtio-media-ffmpeg feature and bundled FFmpeg libraries",
+              crosvm_binary);
+        }
+      }
       instance.set_media_configs(all_media_configs[instance_index]);
     } else {
       instance.set_media_configs({});
