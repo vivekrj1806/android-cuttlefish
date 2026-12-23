@@ -1,0 +1,50 @@
+diff --git a/bazel_configure.sh b/bazel_configure.sh
+new file mode 100755
+--- /dev/null
++++ b/bazel_configure.sh
+@@ -0,0 +1,45 @@
++#!/usr/bin/env bash
++set -euo pipefail
++
++SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
++CC_DIR="$(dirname "${CC}")"
++
++NM_BIN="${NM:-}"
++if [[ -z "${NM_BIN}" && -x "${CC_DIR}/llvm-nm" ]]; then
++  NM_BIN="${CC_DIR}/llvm-nm"
++fi
++RANLIB_BIN="${RANLIB:-}"
++if [[ -z "${RANLIB_BIN}" && -x "${CC_DIR}/llvm-ranlib" ]]; then
++  RANLIB_BIN="${CC_DIR}/llvm-ranlib"
++fi
++
++EXTRA_ARGS=(
++  --cc="${CC}"
++  --ar="${AR}"
++  --extra-cflags="${CFLAGS:-} -O2 -fPIC -fstack-protector-strong -D_FORTIFY_SOURCE=2 -ffile-prefix-map=${SCRIPT_DIR}=ffmpeg"
++  --extra-ldflags="${LDFLAGS:-} -Wl,--build-id=sha1 -Wl,-z,relro -Wl,-z,now -Wl,-z,noexecstack"
++)
++if [[ -n "${NM_BIN}" ]]; then
++  EXTRA_ARGS+=(--nm="${NM_BIN}")
++fi
++if [[ -n "${RANLIB_BIN}" ]]; then
++  EXTRA_ARGS+=(--ranlib="${RANLIB_BIN}")
++fi
++
++"${SCRIPT_DIR}/configure" "${EXTRA_ARGS[@]}" "$@"
++
++# Use unversioned SONAMEs and literal $ORIGIN RUNPATH so libavcodec.so and
++# libswscale.so resolve libavutil.so alongside them in lib64/ without symlinks.
++if ! grep -qF -- '-Wl,-soname,$$(@F)' ffbuild/config.mak; then
++  echo 'ERROR: expected -Wl,-soname,$$(@F) in ffbuild/config.mak' >&2
++  exit 1
++fi
++sed -i 's|-Wl,-soname,\$\$(@F)|-Wl,-soname,$(SLIBNAME) -Wl,-rpath,\x27$$$$ORIGIN\x27|' ffbuild/config.mak
++if ! grep -qF -- '-Wl,-soname,$(SLIBNAME) -Wl,-rpath,'\''$$$$ORIGIN'\''' ffbuild/config.mak; then
++  echo "ERROR: failed to rewrite SHFLAGS in ffbuild/config.mak" >&2
++  exit 1
++fi
++
++# Strip ephemeral Bazel sandbox paths from FFMPEG_CONFIGURATION so built .so
++# files are reproducible and do not embed user/workstation paths.
++sed -i 's|^#define FFMPEG_CONFIGURATION .*|#define FFMPEG_CONFIGURATION "cuttlefish-minimal-lgpl"|' config.h

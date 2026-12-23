@@ -1,0 +1,127 @@
+load("@rules_foreign_cc//foreign_cc:defs.bzl", "configure_make")
+
+package(
+    default_visibility = ["@//:android_cuttlefish"],
+)
+
+exports_files(["COPYING.LGPLv2.1"])
+
+filegroup(
+    name = "all_srcs",
+    srcs = glob(
+        ["**"],
+        exclude = [
+            "BUILD",
+            "BUILD.bazel",
+        ],
+    ),
+)
+
+configure_make(
+    name = "ffmpeg",
+    args = ["-j4"],
+    build_data = select({
+        "@platforms//cpu:x86_64": ["@nasm"],
+        "//conditions:default": [],
+    }),
+    configure_command = "bazel_configure.sh",
+    configure_options = [
+        "--target-os=linux",
+        "--disable-gpl",
+        "--disable-nonfree",
+        "--disable-version3",
+        "--disable-everything",
+        "--disable-autodetect",
+        "--disable-iconv",
+        "--disable-programs",
+        "--disable-doc",
+        "--disable-network",
+        "--disable-avdevice",
+        "--disable-avformat",
+        "--disable-avfilter",
+        "--disable-swresample",
+        "--disable-static",
+        "--enable-shared",
+        "--enable-pic",
+        "--enable-pthreads",
+        "--enable-avutil",
+        "--enable-avcodec",
+        "--enable-swscale",
+        "--enable-decoder=h264,hevc,vp8,vp9",
+        "--enable-parser=h264,hevc,vp8,vp9",
+        "--disable-debug",
+        "--disable-stripping",
+    ] + select({
+        "@platforms//cpu:x86_64": [
+            "--arch=x86_64",
+            "--x86asmexe=$$EXT_BUILD_ROOT$$/$(execpath @nasm)",
+        ],
+        "@platforms//cpu:aarch64": [
+            "--arch=aarch64",
+            "--disable-x86asm",
+        ],
+        "@platforms//cpu:riscv64": [
+            "--arch=riscv64",
+            "--disable-x86asm",
+        ],
+    }),
+    lib_source = ":all_srcs",
+    out_data_dirs = ["lib/pkgconfig"],
+    out_include_dir = "include",
+    out_shared_libs = [
+        "libavutil.so",
+        "libavcodec.so",
+        "libswscale.so",
+    ],
+    postfix_script = """
+for lib in libavutil.so libavcodec.so libswscale.so; do
+  cp -L "$$INSTALLDIR/lib/$$lib" "$$INSTALLDIR/lib/$$lib.tmp"
+  rm -f "$$INSTALLDIR/lib/$$lib".[0-9]*
+  mv -f "$$INSTALLDIR/lib/$$lib.tmp" "$$INSTALLDIR/lib/$$lib"
+done
+for pc in "$$INSTALLDIR"/lib/pkgconfig/*.pc; do
+  sed -i \
+    -e 's|^prefix=.*|prefix=$${pcfiledir}/../..|' \
+    -e 's|^libdir=.*|libdir=$${prefix}/lib|' \
+    -e 's|^includedir=.*|includedir=$${prefix}/include|' \
+    "$$pc"
+done
+""",
+    tags = ["cpu:4"],
+)
+
+filegroup(
+    name = "libavutil.so",
+    srcs = [":ffmpeg"],
+    output_group = "libavutil.so",
+)
+
+filegroup(
+    name = "libavcodec.so",
+    srcs = [":ffmpeg"],
+    output_group = "libavcodec.so",
+)
+
+filegroup(
+    name = "libswscale.so",
+    srcs = [":ffmpeg"],
+    output_group = "libswscale.so",
+)
+
+filegroup(
+    name = "include",
+    srcs = [":ffmpeg"],
+    output_group = "include",
+)
+
+filegroup(
+    name = "pkgconfig",
+    srcs = [":ffmpeg"],
+    output_group = "pkgconfig",
+)
+
+filegroup(
+    name = "gen_dir",
+    srcs = [":ffmpeg"],
+    output_group = "gen_dir",
+)
