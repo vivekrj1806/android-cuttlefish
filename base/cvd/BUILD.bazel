@@ -115,6 +115,56 @@ cc_import(
     visibility = ["//visibility:public"],
 )
 
+# Consumed by crate_universe's generated external repo for crosvm's
+# virtio-media-ffmpeg-decoder crate (which cannot use package-local visibility).
+alias(
+    name = "ffmpeg_include",
+    actual = "@ffmpeg//:include",
+    visibility = ["//visibility:public"],
+)
+
+alias(
+    name = "ffmpeg_pkgconfig",
+    actual = "@ffmpeg//:pkgconfig",
+    visibility = ["//visibility:public"],
+)
+
+alias(
+    name = "ffmpeg_libavutil",
+    actual = "@ffmpeg//:libavutil.so",
+    visibility = ["//visibility:private"],
+)
+
+cc_import(
+    name = "ffmpeg_libavutil_import",
+    shared_library = ":ffmpeg_libavutil",
+    visibility = ["//visibility:public"],
+)
+
+alias(
+    name = "ffmpeg_libavcodec",
+    actual = "@ffmpeg//:libavcodec.so",
+    visibility = ["//visibility:private"],
+)
+
+cc_import(
+    name = "ffmpeg_libavcodec_import",
+    shared_library = ":ffmpeg_libavcodec",
+    visibility = ["//visibility:public"],
+)
+
+alias(
+    name = "ffmpeg_libswscale",
+    actual = "@ffmpeg//:libswscale.so",
+    visibility = ["//visibility:private"],
+)
+
+cc_import(
+    name = "ffmpeg_libswscale_import",
+    shared_library = ":ffmpeg_libswscale",
+    visibility = ["//visibility:public"],
+)
+
 cc_library(
     name = "gbm",
     # Mesa's libgbm has to be the host's, to match its GPU drivers.

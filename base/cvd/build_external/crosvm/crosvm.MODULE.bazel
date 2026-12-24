@@ -1,7 +1,8 @@
 # this needs to be at parity with with build_external/crosvm/crosvm.config.toml
-CROSVM_REMOTE = "https://chromium.googlesource.com/crosvm/crosvm"
+# TODO: switch back to https://chromium.googlesource.com/crosvm/crosvm once the upstream crosvm CL lands.
+CROSVM_REMOTE = "https://github.com/vivekrj1806/crosvm.git"
 
-CROSVM_REV = "5b1aa3a300be3252bed617cf934ebd8ecf2bcd8a"
+CROSVM_REV = "69ac3ba5e7976b55fdd52cb6ce007c48161d4f6f"
 
 # rutabaga_gfx lives in its own repository (split out of crosvm). Crosvm
 # consumes the rutabaga_gfx library crate from crates.io, while broccolini is a
@@ -38,11 +39,13 @@ crosvm_bin.spec(
         "gfxstream",
         "gpu",
         "gpu_display",
+        "media",
         "net",
         "net_util",
         "qcow",
         "usb",
         "virgl_renderer",
+        "virtio-media-ffmpeg",
         "wl-dmabuf",
     ],
     # TODO: schuffelen - fix the sandbox
@@ -183,6 +186,33 @@ crosvm_bin.annotation(
     # file paths in this patch are relative to that directory.
     patches = ["@//build_external/crosvm:PATCH.proto_build_tools.patch"],
     repositories = ["crosvm_bin"],
+)
+# v4l2r >= 0.0.8 runs bindgen against linux/videodev2.h, which is not in the
+# hermetic sysroot, so supply the toolchain's kernel UAPI headers.
+crosvm_bin.annotation(
+    build_script_data = ["@@//toolchain:kernel_headers_directory"],
+    build_script_env = {
+        "BINDGEN_EXTRA_CLANG_ARGS": "-I$(execpath @@//toolchain:kernel_headers_directory)",
+        "V4L2R_VIDEODEV2_H_PATH": "$(execpath @@//toolchain:kernel_headers_directory)/linux",
+    },
+    crate = "v4l2r",
+    repositories = ["crosvm_bin"],
+)
+crosvm_bin.annotation(
+    build_script_data = [
+        "@@//:ffmpeg_include",
+        "@@//:ffmpeg_pkgconfig",
+    ],
+    build_script_env = {
+        "PKG_CONFIG_PATH": "$(execpath @@//:ffmpeg_pkgconfig)",
+    },
+    crate = "virtio-media-ffmpeg-decoder",
+    repositories = ["crosvm_bin"],
+    deps = [
+        "@@//:ffmpeg_libavcodec_import",
+        "@@//:ffmpeg_libavutil_import",
+        "@@//:ffmpeg_libswscale_import",
+    ],
 )
 crosvm_bin.from_specs(
     name = "crosvm_bin",

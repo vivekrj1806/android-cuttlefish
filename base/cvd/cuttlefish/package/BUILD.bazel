@@ -1,3 +1,4 @@
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
 load("//cuttlefish/bazel:rules.bzl", "cf_build_test", "cf_cc_binary")
 load("//cuttlefish/package:rules.bzl", "package_executable", "package_files")
 
@@ -201,8 +202,12 @@ package_files(
         "etc/modem_simulator/files/iccprofile_for_sim1.xml": "//cuttlefish/host/commands/modem_simulator:etc/files/iccprofile_for_sim1.xml",
         "etc/modem_simulator/files/iccprofile_for_sim1_for_CtsCarrierApiTestCases.xml": "//cuttlefish/host/commands/modem_simulator:etc/files/iccprofile_for_sim1_for_CtsCarrierApiTestCases.xml",
         "etc/modem_simulator/files/numeric_operator.xml": "//cuttlefish/host/commands/modem_simulator:etc/files/numeric_operator.xml",
+        "lib64/libavcodec.so": "@ffmpeg//:libavcodec.so",
+        "lib64/libavutil.so": "@ffmpeg//:libavutil.so",
         "lib64/libminijailpreload.so": "//build_external/crosvm:libminijailpreload.so",
+        "lib64/libswscale.so": "@ffmpeg//:libswscale.so",
         "lib64/libvirglrenderer.so.1": "@virglrenderer//:libvirglrenderer.so.1",
+        "usr/share/doc/ffmpeg/COPYING.LGPLv2.1": "@ffmpeg//:COPYING.LGPLv2.1",
         "usr/share/webrtc/assets/client.html": "//cuttlefish/host/frontend/webrtc/html_client:client.html",
         "usr/share/webrtc/assets/controls.css": "//cuttlefish/host/frontend/webrtc/html_client:controls.css",
         "usr/share/webrtc/assets/custom.css": "//cuttlefish/host/frontend/webrtc/html_client:custom.css",
@@ -238,4 +243,11 @@ package_files(
         "bin/metrics_transmitter": "//cuttlefish/metrics/metrics_transmitter:metrics_transmitter",
     },
     visibility = ["//:android_cuttlefish"],
+)
+
+sh_test(
+    name = "crosvm_ffmpeg_rpath_test",
+    srcs = ["crosvm_ffmpeg_rpath_test.sh"],
+    args = ["$(rootpath :common)"],
+    data = [":common"],
 )
